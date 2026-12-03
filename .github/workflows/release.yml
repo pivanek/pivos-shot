@@ -1,0 +1,45 @@
+# On a version tag (v0.1.0, matching Cargo.toml): build the package in Arch Linux and
+# publish it as an asset of that release. The pacman repository [pivos] is made from these
+# releases by PivOS (repo/sources.txt and the workflow pivos-repo.yml there):
+#   Server = https://github.com/pivanek/PivOS/releases/download/repo
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Build tools
+        # gtk4: the Rust bindings link against it at build time
+        run: pacman -Syu --noconfirm --needed git rust gtk4 github-cli
+
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the version in Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, Cargo.toml $version"; exit 1; }
+
+      - name: Build the package
+        # makepkg refuses to run as root; runtime-only dependencies are not needed to build
+        run: |
+          useradd -m builder
+          chown -R builder: "$GITHUB_WORKSPACE"
+          su builder -c "cd '$GITHUB_WORKSPACE' && tools/build-repo.sh --nodeps"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd out/repo
+          R="--repo $GITHUB_REPOSITORY"
+          gh release create "$GITHUB_REF_NAME" $R --title "$GITHUB_REF_NAME" \
+            --notes "pivos-shot $GITHUB_REF_NAME" ./*.pkg.tar.zst
