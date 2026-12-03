@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot
+Comment=Select an area of the screen, copy it and save it to Pictures/Screenshots
+# the delay lets the launcher close before the screen is frozen
+Exec=pivos-shot region --delay 0.3
+Icon=applets-screenshooter
+Categories=Utility;
+StartupWMClass=org.pivos.Shot
+Keywords=print screen;snip;capture;snimek;obrazovka;vystrizek;
+Actions=full;
+
+[Desktop Action full]
+Name=Whole screen
+Exec=pivos-shot full --delay 0.3

@@ -1,0 +1,38 @@
+# PivOS Screenshot, built from this checkout (the PKGBUILD lives in the project, it is not
+# meant for the AUR). Build: tools/build-repo.sh (package + pacman repo database).
+pkgname=pivos-shot
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="PivOS Screenshot: the whole screen or a selected area, to the clipboard and ~/Pictures/Screenshots"
+arch=('x86_64')
+url="https://github.com/pivanek/pivos-shot"
+license=('GPL-3.0-only')
+depends=('gtk4' 'grim' 'wl-clipboard' 'glib2' 'gcc-libs' 'glibc')
+optdepends=('libnotify: a notification with the saved file (needs a notification daemon)')
+makedepends=('cargo')
+options=('!lto' '!debug')
+# no download: the sources are this repository
+source=()
+
+_root() { realpath "$startdir/.."; }
+
+pkgver() {
+  sed -n 's/^version = "\(.*\)"/\1/p' "$(_root)/Cargo.toml" | head -1
+}
+
+build() {
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --release --locked --manifest-path "$(_root)/Cargo.toml"
+}
+
+check() {
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo test --release --locked --manifest-path "$(_root)/Cargo.toml"
+}
+
+package() {
+  local root
+  root=$(_root)
+  install -Dm755 "$srcdir/target/release/pivos-shot" "$pkgdir/usr/bin/pivos-shot"
+  install -Dm644 "$root/data/org.pivos.Shot.desktop" "$pkgdir/usr/share/applications/org.pivos.Shot.desktop"
+}
