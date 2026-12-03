@@ -1,14 +1,15 @@
 //! pivos-shot: the PivOS screenshot tool (labwc and other wlroots compositors).
 //!
-//!   pivos-shot [region]   freeze the screen, drag to select an area, click for the
-//!                         whole monitor under the pointer, Esc or right click cancels
-//!   pivos-shot full       all monitors at once, no window
+//!   pivos-shot [region]   freeze the screen, drag to select an area (a click takes the
+//!                         whole monitor), adjust it, then Copy, Save or Save as from the
+//!                         toolbar next to it; Esc or a right click cancels
+//!   pivos-shot full       all monitors at once, no window: saved and copied
 //! Options:
 //!   --delay SECONDS       wait first (0 to 60, fractions allowed)
-//!   --no-copy             only save the file, leave the clipboard alone
+//!   --no-copy             full: only save the file, leave the clipboard alone
 //!
-//! The screenshot is saved as ~/Pictures/Screenshots/Screenshot_<date>_<time>.png, put on
-//! the clipboard (wl-copy) and its path printed. Exit code 1: cancelled, 2: error.
+//! Saved screenshots go to ~/Pictures/Screenshots/Screenshot_<date>_<time>.png and the path
+//! is printed; the clipboard gets a PNG (wl-copy). Exit code 1: cancelled, 2: error.
 //! Capturing is grim's job (wlr-screencopy); the process exits when it is done, so it
 //! costs no memory between screenshots.
 
@@ -79,7 +80,7 @@ fn main() -> ExitCode {
         std::thread::sleep(std::time::Duration::from_secs_f64(opts.delay));
     }
     match opts.mode {
-        Mode::Region => overlay::run(opts.copy),
+        Mode::Region => overlay::run(),
         Mode::Full => {
             let result = shot::new_path(&shot::screenshot_dir())
                 .and_then(|path| shot::grim_all(&path).map(|()| path));
@@ -91,10 +92,10 @@ fn main() -> ExitCode {
     }
 }
 
-/// The screenshot is saved: copy it, say where it is.
-pub fn done(path: &Path, copy: bool) -> ExitCode {
+/// `full` saved the screenshot: copy it too, say where it is.
+fn done(path: &Path, copy: bool) -> ExitCode {
     let copied = copy
-        && match shot::copy_png(path) {
+        && match std::fs::read(path).map_err(|e| e.to_string()).and_then(|png| shot::copy_png(&png)) {
             Ok(()) => true,
             Err(e) => {
                 eprintln!("pivos-shot: {e}");
@@ -102,7 +103,12 @@ pub fn done(path: &Path, copy: bool) -> ExitCode {
             }
         };
     println!("{}", path.display());
-    shot::notify(path, copied);
+    let body = if copied {
+        format!("Copied to the clipboard and saved to {}", path.display())
+    } else {
+        format!("Saved to {}", path.display())
+    };
+    shot::notify(&body, Some(path));
     ExitCode::SUCCESS
 }
 

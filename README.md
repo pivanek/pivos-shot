@@ -5,12 +5,21 @@ wlroots compositors. Rust + GTK 4; capturing is done by `grim`, the clipboard by
 
 | Key (PivOS)       | Command                 | What it does                                   |
 | ----------------- | ----------------------- | ---------------------------------------------- |
-| `Print`           | `pivos-shot full`       | all monitors, at once                          |
-| `Super+Shift+S`   | `pivos-shot region`     | the screen freezes; drag to select an area, click for the whole monitor, Esc or right click cancels |
+| `Print`           | `pivos-shot full`       | all monitors at once: saved and copied, no questions |
+| `Super+Shift+S`   | `pivos-shot region`     | the screen freezes; drag to select an area (a click takes the whole monitor) |
 
-Every screenshot is copied to the clipboard and saved as
-`~/Pictures/Screenshots/Screenshot_<date>_<time>.png` (the XDG pictures directory when the
-user has one). Options: `--delay SECONDS`, `--no-copy`. Exit code 1 = cancelled, 2 = error.
+After a selection, it can be moved (drag inside) and resized (drag an edge or a handle),
+and a toolbar next to it offers:
+
+| Button     | Key              | Result                                             |
+| ---------- | ---------------- | -------------------------------------------------- |
+| Copy       | Enter, Ctrl+C    | PNG on the clipboard, no file                      |
+| Save       | Ctrl+S           | `~/Pictures/Screenshots/Screenshot_<date>_<time>.png` |
+| Save as…   | Ctrl+Shift+S     | a file dialog                                      |
+| ✕          | Esc, right click | cancel                                             |
+
+Screenshots go to the XDG pictures directory when the user has one. Options:
+`--delay SECONDS`, `--no-copy` (full: only save). Exit code 1 = cancelled, 2 = error.
 
 The process exits as soon as the screenshot is saved: nothing runs between screenshots.
 While the selection is on screen it takes about 57 MB RSS (two 720p outputs, GTK's cairo

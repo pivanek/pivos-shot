@@ -17,12 +17,13 @@ tools/build-repo.sh      # balíček + pacman repozitář v out/repo/ (bez wl-cl
 
 ## Struktura
 
-- `src/main.rs`: příkazová řádka (`region` výchozí, `full`, `--delay`, `--no-copy`), uložení
-  a kopie (`done`)
-- `src/shot.rs`: bez GUI: složka a název souboru, grim, wl-copy, notify-send, přepočet
-  výběru na pixely (jednotkové testy)
+- `src/main.rs`: příkazová řádka (`region` výchozí, `full` = hned uložit i zkopírovat bez
+  ptaní, `--delay`, `--no-copy`)
+- `src/shot.rs`: bez GUI: složka a název souboru, grim, wl-copy, notify-send a geometrie
+  výběru (`Sel`: posun, změna velikosti, přepočet na pixely, umístění lišty), jednotkové testy
 - `src/overlay.rs`: režim region: nejdřív grim každého výstupu, pak okno přes celý monitor
-  se zmrazeným obrazem; ořez z textury (test s displejem)
+  se zmrazeným obrazem; výběr, úchyty, lišta Copy / Save / Save as, klávesy; ořez z textury
+  (test s displejem)
 - `data/`: launcher (fuzzel), `packaging/PKGBUILD`
 
 ## Pravidla
@@ -31,7 +32,8 @@ tools/build-repo.sh      # balíček + pacman repozitář v out/repo/ (bez wl-cl
 - Paměť: proces končí hned po uložení, mezi snímky nic neběží. Vykreslování
   `GSK_RENDERER=cairo`.
 - Testovat jen v headless labwc (`tools/test-headless.sh`), ne na uživatelově ploše.
-  Tažení myší headless test neumí, ověřuje se ručně nebo ve VM.
+  Tažení myší headless test neumí; VM ho umí (`PivOS/tests/pivos-test`, `shot_checks`:
+  tažení přes virtio tablet, Save, Copy, Save as, Esc).
 
 ## Pravidla pro asistenta
 
