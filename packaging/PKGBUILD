@@ -1,7 +1,7 @@
 # PivOS Screenshot, built from this checkout (the PKGBUILD lives in the project, it is not
 # meant for the AUR). Build: tools/build-repo.sh (package + pacman repo database).
 pkgname=pivos-shot
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="PivOS Screenshot: the whole screen or a selected area, to the clipboard and ~/Pictures/Screenshots"
 arch=('x86_64')
