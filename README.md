@@ -34,4 +34,9 @@ tools/test-headless.sh   # tests that need a display + both modes in a headless 
 tools/build-repo.sh      # package + pacman repository in out/repo/
 ```
 
+`tools/test-headless.sh` runs everything in a private headless labwc with two outputs and a
+temporary HOME, so the desktop and your files are not touched. It needs `labwc`, `grim`,
+`wl-clipboard`, `file` and `dbus-run-session` (dbus); `wtype` is optional: without it the
+Esc check prints SKIP. Each check prints PASS, FAIL or SKIP; the exit code is 1 on any FAIL.
+
 License: GPL-3.0-only.
