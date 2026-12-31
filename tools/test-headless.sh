@@ -4,8 +4,9 @@
 # Checks: the tests that need a display; "full" saves one image of both outputs, named
 # Screenshot_<date>_<time>.png in ~/Pictures/Screenshots or the XDG pictures directory;
 # "full --no-copy" leaves the clipboard alone, "full" puts the PNG on it; "--delay" waits;
-# "region" opens one overlay per output (screenshot of it: out/test-headless/overlay.png)
-# and Esc cancels it (needs wtype, otherwise SKIP).
+# "region" opens one overlay per output (screenshot of it: out/test-headless/overlay.png),
+# its hint has the built-in panel colour, or pv_panel from a PivOS palette file
+# ($XDG_CONFIG_HOME/pivos/theme/gtk.css), and Esc cancels it (needs wtype, otherwise SKIP).
 # Every check prints PASS, FAIL or SKIP; the exit code is 1 when one failed.
 # Needs labwc, grim, wl-clipboard, file, dbus-run-session; wtype is optional.
 # Usage: tools/test-headless.sh   (builds the release binary first)
@@ -128,15 +129,55 @@ start_region() {
   [[ -n $pid && -e /proc/$pid ]]
 }
 
+# "r g b" of one screen pixel (logical = physical here, scale 1)
+pixel() { grim -t ppm -g "$1,$2 1x1" - | tail -c 3 | od -An -tu1 | xargs; }
+# the hint's background on both outputs (2 px below its top edge, at its centre, above the
+# text) is within 12 of r g b in every channel (anti-aliasing, the 8 % that shows through)
+hint_is() {
+  local want=($1 $2 $3) x got
+  for x in 640 1920; do
+    got=($(pixel $x 34))
+    for c in 0 1 2; do
+      (( ${got[c]:-999} - ${want[c]} <= 12 && ${want[c]} - ${got[c]:-999} <= 12 )) \
+        || { echo "${got[*]} at $x,34"; return 1; }
+    done
+  done
+}
+
 if start_region; then
   rss=$(awk '$1 == "Rss:" { printf "%.0f", $2 / 1024 }' "/proc/$pid/smaps_rollup")
   grim "$OUT/overlay.png"
   pass "region: overlay is up (RSS $rss MB), screenshot $OUT/overlay.png"
+  # no palette file: rgba(24, 24, 24, 0.92) over the dimmed black screen
+  if got=$(hint_is 22 22 22); then
+    pass "region: no palette file, the hint keeps the built-in colour"
+  else
+    bad "region: no palette file, hint colour $got, expected about 22 22 22"
+  fi
   kill "$pid"
   wait "$region_job" 2>/dev/null || true
 else
   bad "region: not running"; cat "$T/region.log"
 fi
+
+mkdir -p "$XDG_CONFIG_HOME/pivos/theme"
+printf '/* test palette */\n@define-color pv_panel #00C853;\n@define-color pv_text #000000;\n' \
+  >"$XDG_CONFIG_HOME/pivos/theme/gtk.css"
+if start_region; then
+  rss=$(awk '$1 == "Rss:" { printf "%.0f", $2 / 1024 }' "/proc/$pid/smaps_rollup")
+  grim "$OUT/overlay-palette.png"
+  # #00C853 at 92 % over black
+  if got=$(hint_is 0 184 76); then
+    pass "region: the hint has pv_panel from the palette (RSS $rss MB), $OUT/overlay-palette.png"
+  else
+    bad "region: palette ignored, hint colour $got, expected about 0 184 76"
+  fi
+  kill "$pid"
+  wait "$region_job" 2>/dev/null || true
+else
+  bad "region with a palette: not running"; cat "$T/region.log"
+fi
+rm -r "$XDG_CONFIG_HOME/pivos"
 
 if ! command -v wtype >/dev/null; then
   skip "region: Esc cancels (wtype is missing, no way to send a key to labwc)"

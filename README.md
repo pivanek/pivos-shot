@@ -21,6 +21,11 @@ and a toolbar next to it offers:
 Screenshots go to the XDG pictures directory when the user has one. Options:
 `--delay SECONDS`, `--no-copy` (full: only save). Exit code 1 = cancelled, 2 = error.
 
+The hint and the toolbar use the PivOS palette that pivos-settings exports to
+`$XDG_CONFIG_HOME/pivos/theme/gtk.css` (`~/.config/...` without it): its `@define-color pv_*`
+lines (`pv_panel`, `pv_text`, `pv_hover`, `pv_primary`, `pv_primary_hover`, `pv_on_primary`,
+`pv_danger`). Without the file, or for a name it lacks, the built-in dark colours stay.
+
 The process exits as soon as the screenshot is saved: nothing runs between screenshots.
 While the selection is on screen it takes about 57 MB RSS (two 720p outputs, GTK's cairo
 renderer).

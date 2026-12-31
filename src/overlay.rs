@@ -13,18 +13,28 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::rc::Rc;
 
+/// The overlay's look. The colours are the PivOS palette names (see `shot::palette_path`);
+/// the defaults here are used when the palette file is missing or lacks a name, because
+/// the palette is loaded with a higher priority and its definitions win.
 const CSS: &str = "
+@define-color pv_panel #181818;
+@define-color pv_text #ffffff;
+@define-color pv_hover rgba(255, 255, 255, 0.14);
+@define-color pv_primary #2d63b8;
+@define-color pv_primary_hover #3a73cc;
+@define-color pv_on_primary #ffffff;
+@define-color pv_danger #961e1e;
 window.pivos-shot { background: black; }
 .hint, .bar {
-  background: rgba(24, 24, 24, 0.92);
-  color: white;
+  background: alpha(@pv_panel, 0.92);
+  color: @pv_text;
   border-radius: 8px;
 }
 .hint { padding: 8px 14px; font-weight: bold; }
-.hint.error { background: rgba(150, 30, 30, 0.95); }
+.hint.error { background: alpha(@pv_danger, 0.95); color: white; }
 .bar { padding: 4px; }
 .bar button {
-  color: white;
+  color: @pv_text;
   background: none;
   border: none;
   box-shadow: none;
@@ -32,9 +42,9 @@ window.pivos-shot { background: black; }
   border-radius: 6px;
   min-height: 24px;
 }
-.bar button:hover { background: rgba(255, 255, 255, 0.14); }
-.bar button.primary { background: #2d63b8; font-weight: bold; }
-.bar button.primary:hover { background: #3a73cc; }
+.bar button:hover { background: @pv_hover; }
+.bar button.primary { background: @pv_primary; color: @pv_on_primary; font-weight: bold; }
+.bar button.primary:hover { background: @pv_primary_hover; }
 ";
 
 /// A drag shorter than this (logical pixels) is a click.
@@ -272,6 +282,16 @@ fn start(app: &gtk::Application, shared: &Rc<Shared>) -> Result<(), String> {
         frozen.push((m, texture));
     }
 
+    // the PivOS palette first, above the built-in defaults (below the user's gtk.css)
+    if let Some(palette) = shot::palette_css(&shot::palette_path()) {
+        let provider = gtk::CssProvider::new();
+        provider.load_from_string(&palette);
+        gtk::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+        );
+    }
     let css = gtk::CssProvider::new();
     css.load_from_string(CSS);
     gtk::style_context_add_provider_for_display(
